@@ -1,5 +1,5 @@
 {
-  "total": 210,
+  "total": 220,
   "days": [
     {"date": "2025-11-30", "count": 0, "level": 0},
     {"date": "2025-12-01", "count": 0, "level": 0},
@@ -371,6 +371,6 @@
     {"date": "2026-12-02", "count": 0, "level": 0},
     {"date": "2026-12-03", "count": 1, "level": 1},
     {"date": "2026-12-04", "count": 4, "level": 1},
-    {"date": "2026-12-05", "count": 0, "level": 0}
+    {"date": "2026-12-05", "count": 10, "level": 3}
   ]
 }
