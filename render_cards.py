@@ -27,11 +27,13 @@ COMMITS = ROOT / "data" / "commits.json"
 STATIC = os.environ.get("STATIC") == "1"
 DAY = timedelta(days=1)
 WIDTH = 840
-PAPER = "#fffdf6"
-INK = "#141a32"
-MUTED = "#47516d"
-BLUE = "#233db6"
-LEVELS = ("#e9ecfa", "#c3cef9", "#8da0f0", "#526de0", BLUE)
+PAPER = "#f8f7f3"
+INK = "#1f2823"
+MUTED = "#4c5750"
+GREEN = "#27624d"
+MINT = "#a8e3c7"
+RULE = "#d5dbd3"
+LEVELS = ("#e9ece5", "#cce3d4", "#9bc7b0", "#578f76", GREEN)
 
 
 class ContributionCalendar(HTMLParser):
@@ -114,10 +116,11 @@ def refresh_commits(username, end):
     return {"end": end.isoformat(), "count": results["total_count"]}
 
 
-def text(x, y, value, size=20, color=INK, bold=False, anchor="start"):
+def text(x, y, value, size=20, color=INK, bold=False, anchor="start", *, serif=False):
     weight = ' font-weight="700"' if bold else ""
+    family = ' class="serif"' if serif else ""
     return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" '
-            f'text-anchor="{anchor}"{weight}>{escape(str(value))}</text>')
+            f'text-anchor="{anchor}"{weight}{family}>{escape(str(value))}</text>')
 
 
 def rect(x, y, w, h, color, radius=0, extra=""):
@@ -125,7 +128,7 @@ def rect(x, y, w, h, color, radius=0, extra=""):
             f'fill="{color}" {extra}/>')
 
 
-def arrow(x, y, color=BLUE):
+def arrow(x, y, color=GREEN):
     return (f'<path d="M{x} {y + 17}l17 -17m-12 0h12v12" fill="none" '
             f'stroke="{color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')
 
@@ -134,27 +137,33 @@ def embed(file):
     return base64.b64encode(file.read_bytes()).decode("ascii")
 
 
-def fonts(body):
+def fonts(body, dark):
     nodes = ElementTree.fromstring(f'<g xmlns:xlink="http://www.w3.org/1999/xlink">{body}</g>')
+    fonts_to_subset = [("Card", "400", "Tinos-Regular"), ("Card", "700", "Tinos-Bold")] if dark else [
+        ("Studio", "100 900", "Inter"), ("Editorial", "700", "Tinos-Bold")]
     css = []
     with TemporaryDirectory() as temp:
-        for weight, name in ((400, "Regular"), (700, "Bold")):
-            chars = {ch for node in nodes.iter("text")
-                     if node.get("font-weight", "400") == str(weight) for ch in node.text or ""}
+        for family, weight, name in fonts_to_subset:
+            if dark:
+                elements = [node for node in nodes.iter("text") if node.get("font-weight", "400") == weight]
+            else:
+                elements = [node for node in nodes.iter("text")
+                            if (node.get("class") == "serif") == (family == "Editorial")]
+            chars = {ch for node in elements for ch in "".join(node.itertext())}
             if not chars:
                 continue
             target = Path(temp) / f"{name}.woff"
             unicodes = ",".join(f"U+{ord(ch):04X}" for ch in sorted(chars))
             # This is the module entry point for pyftsubset on every platform.
-            subprocess.run([sys.executable, "-m", "fontTools.subset", str(ASSETS / f"Tinos-{name}.ttf"),
+            subprocess.run([sys.executable, "-m", "fontTools.subset", str(ASSETS / f"{name}.ttf"),
                             f"--unicodes={unicodes}", "--drop-tables+=Debg", "--flavor=woff",
                             f"--output-file={target}"], check=True)
-            css.append(f'@font-face{{font-family:Card;src:url(data:font/woff;base64,{embed(target)}) '
+            css.append(f'@font-face{{font-family:{family};src:url(data:font/woff;base64,{embed(target)}) '
                        f'format("woff");font-weight:{weight};font-display:swap}}')
     return "\n".join(css)
 
 
-def card(title, body, height, delay, width=WIDTH, *, dark=False, motion_css=""):
+def card(title, body, height, delay, width=WIDTH, *, dark=False, cover=False, motion_css=""):
     motion = ""
     flash = ""
     if not STATIC:
@@ -168,20 +177,24 @@ def card(title, body, height, delay, width=WIDTH, *, dark=False, motion_css=""):
             .panel-content,.bars,.solar-glow,.solar-orbit,.solar-surface {{ animation:none; }}
             .flash {{ display:none; }}
           }}"""
-        flash = (f'<g class="flash" opacity="0"><path d="M18 10H{width - 22}" stroke="#738bff" stroke-width="3"/>'
+        flash_color = "#738bff" if dark else MINT
+        flash = (f'<g class="flash" opacity="0"><path d="M18 10H{width - 22}" stroke="{flash_color}" stroke-width="3"/>'
                  f'<animate attributeName="opacity" values="0;.8;0" begin="{delay:.2f}s" dur=".62s" fill="remove"/></g>')
+    if dark:
+        type_css = 'text { font-family:Card,"Times New Roman",serif; }'
+        frame = rect(5, 5, width - 7, height - 7, "#141a32", 15)
+        frame += rect(2, 2, width - 8, height - 8, "#090d23", 14, 'stroke="#141a32" stroke-width="2"')
+    else:
+        type_css = 'text { font-family:Studio,Arial,sans-serif; } .serif { font-family:Editorial,Georgia,serif; }'
+        frame = rect(1, 1, width - 2, height - 2, "#0d261e" if cover else PAPER, 13, f'stroke="{RULE}"')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
      width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)}">
   <title>{escape(title)}</title>
   <style>
-    {fonts(body)}
-    text {{ font-family:Card,"Times New Roman",serif; }}{motion}
+    {fonts(body, dark)}
+    {type_css}{motion}
   </style>
-  <defs>
-    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.15" fill="{BLUE}"/></pattern>
-  </defs>
-  {rect(5, 5, width - 7, height - 7, INK, 15)}
-  {rect(2, 2, width - 8, height - 8, '#090d23' if dark else PAPER, 14, f'stroke="{INK}" stroke-width="2"')}
+  {frame}
   <g class="panel-content">{body}</g>
   {flash}
 </svg>
@@ -189,31 +202,40 @@ def card(title, body, height, delay, width=WIDTH, *, dark=False, motion_css=""):
 
 
 def hero(portrait):
-    art = (f'<path d="M608 233 687 8h139v225Z" fill="{BLUE}"/>'
-           '<path d="M596 224 668 19m-54 205 72-205m-42 205 69-205" stroke="#536be0" stroke-width="2"/>'
-           '<path d="M675 35h139v156H626Z" fill="url(#dots)" opacity=".45"/>')
+    body = '''<defs>
+      <linearGradient id="field" x1="0" y1="0" x2="0.65" y2="1">
+        <stop stop-color="#081511"/><stop offset="1" stop-color="#245e46"/>
+      </linearGradient>
+      <pattern id="grain" width="13" height="13" patternUnits="userSpaceOnUse">
+        <circle cx="3" cy="3" r=".8" fill="#a8e3c7" opacity=".25"/>
+      </pattern>
+    </defs>
+    <rect x="2" y="2" width="836" height="276" rx="12" fill="url(#field)"/>
+    <rect x="586" y="25" width="218" height="229" fill="url(#grain)"/>
+    <path d="M36 63H804" stroke="#a8e3c7" stroke-opacity=".28"/>
+    <circle cx="42" cy="38" r="4" fill="#a8e3c7"/>'''
     if portrait.is_file():
-        art += (f'<defs><clipPath id="portrait"><circle cx="719" cy="122" r="75"/></clipPath></defs>'
-                f'<circle cx="719" cy="122" r="82" fill="{PAPER}" stroke="{INK}" stroke-width="2"/>'
-                f'<image x="644" y="47" width="150" height="150" clip-path="url(#portrait)" '
-                f'xlink:href="data:image/jpeg;base64,{embed(portrait)}"/>')
+        shadow = rect(625, 83, 171, 172, "#081511", 3, 'opacity=".34"')
+        body += (f'<g transform="rotate(4 707 167)">{shadow}{rect(618, 76, 171, 172, PAPER, 2)}'
+                 f'<image x="626" y="84" width="155" height="146" preserveAspectRatio="xMidYMid slice" '
+                 f'xlink:href="data:image/jpeg;base64,{embed(portrait)}"/>'
+                 '<path d="M676 67l57-3 2 17-59 4Z" fill="#e6d9b1" opacity=".88"/></g>')
     else:
-        art += text(725, 150, "RK", 80, PAPER, True, "middle")
-    art += ('<path d="M630 42l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#233db6"/>'
-            '<path d="M787 174l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z" fill="#fffdf6"/>')
-    body = art + text(37, 63, "@Rudranilkesh", 22, BLUE, True)
-    body += text(34, 135, "RudraniL Kesh", 72, INK, True)
-    body += text(39, 173, "BCA student building full-stack apps, APIs and backend systems.", 21, MUTED)
-    body += '<path d="M39 195h104l13 7h82" fill="none" stroke="#233db6" stroke-width="3"/>'
-    return card("RudraniL Kesh", body, 246, .03)
+        body += text(704, 189, "RK", 75, MINT, True, "middle", serif=True)
+    body += text(55, 43, "BACKEND DEVELOPER · WEST BENGAL, INDIA", 13, "#e0f1e8", True)
+    body += '<text x="34" y="143" font-size="72" class="serif" font-weight="700" fill="#f8f7f3">Rudranil <tspan fill="#a8e3c7">Kesh</tspan></text>'
+    body += text(38, 185, "I build web apps, APIs and AI tools", 23, "#e0f1e8")
+    body += text(38, 214, "that help people get everyday work done.", 23, "#e0f1e8")
+    body += text(38, 252, "Visit portfolio", 16, MINT, True) + arrow(167, 236, MINT)
+    return card("Rudranil Kesh, backend developer", body, 280, .03, cover=True)
 
 
 def tile(title, detail, symbol, delay):
-    body = rect(15, 20, 46, 48, BLUE, 8)
-    body += text(38, 51, symbol, 22, PAPER, True, "middle")
-    body += text(73, 41, title, 24, INK, True) + text(73, 64, detail, 16, MUTED)
-    body += arrow(224, 33)
-    return card(title, body, 92, delay, 273)
+    body = rect(16, 18, 38, 38, LEVELS[0], 8)
+    body += text(35, 43, symbol, 17, GREEN, True, "middle")
+    body += text(66, 33, title, 21, INK, True) + text(66, 54, detail, 14, MUTED)
+    body += arrow(232, 26)
+    return card(title, body, 74, delay, 273)
 
 
 def commit_sun(snapshot):
@@ -224,7 +246,7 @@ def commit_sun(snapshot):
     start = end - 6 * DAY
     heat = min(count / 10, 1)
     glow = .52 + heat * .48
-    delay = .56
+    delay = 1.04
     pulse = 6.8 - heat * 3.6
     motion = f"""
           .solar-glow {{ animation: solar-pulse {pulse:.2f}s ease-in-out {delay + .55:.2f}s infinite; }}
@@ -293,24 +315,27 @@ def commit_sun(snapshot):
 
     date_range = f"{start:%b} {start.day} – {end:%b} {end.day}, {end.year}"
     body += text(33, 45, "GITHUB ACTIVITY", 15, "#b9c4ff", True)
-    body += text(29, 97, "Commit Sun", 53, PAPER, True)
+    body += text(29, 97, "Commit Sun", 53, "#fffdf6", True)
     body += text(33, 127, "More commits, brighter glow, faster pulse.", 19, "#c7d0fa")
     body += '<path d="M34 148h332" stroke="#485382" stroke-opacity=".72"/>'
     body += text(33, 199, f"{count:,}", 45, "#ffdb83", True)
-    body += text(34, 223, "Public commits in 7 days", 18, PAPER, True)
+    body += text(34, 223, "Public commits in 7 days", 18, "#fffdf6", True)
     body += text(34, 248, date_range, 16, "#b9c4ff")
     body += text(34, 278, "Browse commits", 17, "#ffdb83", True) + arrow(169, 263, "#ffdb83")
     return card(f"Commit Sun. {count:,} public commits from {date_range}.", body, 306, delay,
                 dark=True, motion_css=motion)
 
 
-def repo(title, description, tools, delay):
-    body = rect(22, 21, 66, 77, "#e9ecfa", 10)
-    body += '<path d="M44 43h20v30H44zm5 7h10m-10 6h10m-10 6h6" fill="none" stroke="#233db6" stroke-width="2"/>'
-    body += text(107, 44, title, 27, INK, True)
-    body += text(108, 70, description, 19, MUTED) + text(108, 94, tools, 16, BLUE, True)
-    body += arrow(782, 33)
-    return card(title, body, 122, delay)
+def repo(title, description, tools, preview, delay):
+    body = (f'<defs><clipPath id="preview">{rect(16, 15, 174, 106, PAPER, 8)}</clipPath></defs>'
+            f'<image x="16" y="15" width="174" height="106" clip-path="url(#preview)" '
+            f'preserveAspectRatio="xMidYMid slice" xlink:href="data:image/jpeg;base64,{embed(preview)}"/>')
+    body += rect(16, 15, 174, 106, "none", 8, f'stroke="{RULE}"')
+    body += text(212, 43, title, 26, INK, True)
+    body += text(213, 69, description[0], 17, MUTED) + text(213, 91, description[1], 17, MUTED)
+    body += text(213, 115, tools, 14, GREEN, True)
+    body += arrow(790, 27)
+    return card(title, body, 137, delay)
 
 
 def monthly(days):
@@ -327,35 +352,35 @@ def monthly(days):
             break
         streak += 1
 
-    body = text(28, 44, "Monthly contributions", 33, INK, True)
-    body += text(810, 43, "LAST YEAR", 15, BLUE, True, "end")
+    body = text(28, 44, "Monthly contributions", 34, INK, True, serif=True)
+    body += text(810, 43, "LAST YEAR", 14, GREEN, True, "end")
     peak_label = f"{busiest:%b} {busiest.day} · {peak}" if peak else "—"
     streak_label = f"{streak} {'day' if streak == 1 else 'days'}"
     for x, value, label in ((28, streak_label, "Current streak"), (293, active, "Active days"),
                             (558, peak_label, "Busiest day")):
-        body += rect(x, 61, 253, 58, "#edf0fd", 8)
-        body += text(x + 13, 88, value, 24, BLUE, True) + text(x + 13, 107, label, 15, MUTED)
+        body += rect(x, 61, 253, 58, LEVELS[0], 8)
+        body += text(x + 13, 88, value, 24, GREEN, True) + text(x + 13, 107, label, 15, MUTED)
     baseline = 263
-    body += f'<path d="M28 {baseline}h783" stroke="#adb8df"/>'
+    body += f'<path d="M28 {baseline}h783" stroke="{RULE}"/>'
     step = 783 / len(months)
     maximum = max(1, *months.values())
     bars = labels = ""
     for i, ((_, month), count) in enumerate(months.items()):
         x = round(28 + step * (i + .5), 1)
         h = max(2, round(109 * count / maximum))
-        bars += rect(x - 15, baseline - h, 30, h, BLUE if count == maximum else "#a4b2f5", 4)
+        bars += rect(x - 15, baseline - h, 30, h, GREEN if count == maximum else LEVELS[2], 4)
         labels += text(x, baseline - h - 7, count, 15, INK, True, "middle")
         labels += text(x, 285, calendar.month_abbr[month], 14, MUTED, False, "middle")
     return card("Monthly GitHub contributions, streak, active days and busiest day",
-                body + f'<g class="bars">{bars}</g>' + labels, 308, .78)
+                body + f'<g class="bars">{bars}</g>' + labels, 308, 1.40)
 
 
 def heatmap(days):
     first = days[0][0]
     start = first - ((first.weekday() + 1) % 7) * DAY
     end = days[-1][0]
-    body = text(27, 43, "Contribution calendar", 33, INK, True)
-    body += text(810, 42, f"{sum(count for _, count, _ in days):,} CONTRIBUTIONS", 16, BLUE, True, "end")
+    body = text(27, 43, "Contribution calendar", 34, INK, True, serif=True)
+    body += text(810, 42, f"{sum(count for _, count, _ in days):,} CONTRIBUTIONS", 15, GREEN, True, "end")
     for row, label in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         body += text(28, 91 + row * 14, label, 13, MUTED)
     last_month_column = -4
@@ -367,10 +392,10 @@ def heatmap(days):
             body += text(x, 71, day.strftime("%b"), 14, MUTED)
             last_month_column = column
     body += text(28, 204, f"{first:%d %b %Y} – {end:%d %b %Y}", 15, MUTED)
-    body += text(680, 204, "Less", 14, MUTED) + text(813, 204, "More", 14, MUTED, False, "end")
+    body += text(672, 204, "Less", 14, MUTED) + text(815, 204, "More", 14, MUTED, False, "end")
     for i, color in enumerate(LEVELS):
-        body += rect(712 + i * 14, 193, 11, 11, color, 2)
-    return card("GitHub contribution calendar for the last year", body, 226, 1.61)
+        body += rect(706 + i * 14, 193, 11, 11, color, 2)
+    return card("GitHub contribution calendar for the last year", body, 226, 1.24)
 
 
 def main():
@@ -401,17 +426,18 @@ def main():
 
     cards = {
         "hero": hero(args.portrait),
-        "repos": tile("GitHub", "Browse repositories", "<>", .24),
-        "linkedin": tile("LinkedIn", "Connect with me", "in", .34),
-        "leetcode": tile("LeetCode", "See my practice", "{ }", .44),
+        "portfolio-link": tile("Portfolio", "Work and experience", "RK", .19),
+        "repos": tile("GitHub", "Browse repositories", "<>", .27),
+        "linkedin": tile("LinkedIn", "Connect with me", "in", .35),
+        "socialsync-ai": repo("SocialSync AI", ("Create captions and visuals, schedule posts,", "and track them through publication."),
+                              "React · Express · MongoDB · Gemini", ASSETS / "socialsync.jpg", .49),
+        "url_shortner": repo("URL Shortener", ("Create short links with custom slugs and see", "how often people click them."),
+                             "React · Node.js · Express · MongoDB", ASSETS / "url-shortener.jpg", .65),
+        "portfolio": repo("Personal Portfolio", ("Explore my selected work, experience,", "résumé and project demos."),
+                          "React · Vite", ASSETS / "portfolio.jpg", .81),
         "commit-sun": commit_sun(commits),
-        "monthly": monthly(days),
-        "url_shortner": repo("URL Shortener", "Create custom short links and track clicks from a dashboard.",
-                             "React · Node.js · Express · MongoDB", 1.01),
-        "socialsync-ai": repo("SocialSync AI", "Generate captions, connect social accounts, and schedule posts.",
-                              "React · Express · MongoDB · Gemini", 1.21),
-        "html-resume": repo("HTML Résumé", "A web-based résumé built with HTML.", "HTML", 1.41),
         "contributions": heatmap(days),
+        "monthly": monthly(days),
     }
     args.output.mkdir(parents=True, exist_ok=True)
     for name, svg in cards.items():

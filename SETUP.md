@@ -7,6 +7,8 @@ python -m pip install fonttools==4.68.0
 python render_cards.py
 ```
 
+The profile styling follows [Rudranil's portfolio](https://rudranildev.vercel.app/). The project thumbnails and the licensed font sources live in `assets/` and are embedded in the generated SVGs.
+
 For a screenshot, render still images into a separate folder and open them in your browser. Use an HTML page with `<img>` tags to preview the same rendering mode GitHub uses.
 
 ```powershell
