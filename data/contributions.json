@@ -366,6 +366,7 @@
     {"date": "2026-12-11", "count": 0, "level": 0},
     {"date": "2026-12-12", "count": 17, "level": 4},
     {"date": "2026-12-13", "count": 7, "level": 2},
-    {"date": "2026-12-14", "count": 5, "level": 1}
+    {"date": "2026-12-14", "count": 5, "level": 1},
+    {"date": "2026-12-15", "count": 0, "level": 0}
   ]
 }
