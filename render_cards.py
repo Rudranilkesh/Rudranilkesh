@@ -33,7 +33,7 @@ MUTED = "#4c5750"
 GREEN = "#27624d"
 MINT = "#a8e3c7"
 RULE = "#d5dbd3"
-LEVELS = ("#e9ece5", "#cce3d4", "#9bc7b0", "#578f76", GREEN)
+LEVELS = ("#e9ece5", "#86c9a5", "#39a476", "#107049", "#033c29")
 
 
 class ContributionCalendar(HTMLParser):
@@ -168,18 +168,18 @@ def card(title, body, height, delay, width=WIDTH, *, dark=False, cover=False, mo
     flash = ""
     if not STATIC:
         motion = f"""
-          .panel-content {{ animation: entrance .55s cubic-bezier(.18,.75,.25,1) {delay:.2f}s both; }}
-          .bars {{ transform-box:fill-box; transform-origin:center bottom;
-                   animation: rise .66s ease-out {delay + .16:.2f}s both; }}
-          @keyframes entrance {{ from {{ opacity:0; transform:translateY(8px); }} to {{ opacity:1; transform:translateY(0); }} }}
-          @keyframes rise {{ from {{ transform:scaleY(.03); }} to {{ transform:scaleY(1); }} }}{motion_css}
+          .panel-content {{ animation: entrance .48s cubic-bezier(.18,.75,.25,1) {delay:.2f}s both; }}
+          @keyframes entrance {{ from {{ opacity:.18; transform:translateY(8px); }} to {{ opacity:1; transform:translateY(0); }} }}{motion_css}
           @media (prefers-reduced-motion: reduce) {{
-            .panel-content,.bars,.solar-glow,.solar-orbit,.solar-surface {{ animation:none; }}
-            .flash {{ display:none; }}
+            * {{ animation:none !important; }}
+            .flash,.motion-only {{ display:none; }}
           }}"""
-        flash_color = "#738bff" if dark else MINT
-        flash = (f'<g class="flash" opacity="0"><path d="M18 10H{width - 22}" stroke="{flash_color}" stroke-width="3"/>'
-                 f'<animate attributeName="opacity" values="0;.8;0" begin="{delay:.2f}s" dur=".62s" fill="remove"/></g>')
+        if not cover:
+            flash_color = "#738bff" if dark else "#5eb98b"
+            flash = (f'<g class="flash" opacity="0"><path d="M16 2H{width - 16}" stroke="{flash_color}" '
+                     f'stroke-width="2" pathLength="100" stroke-dasharray="16 100">'
+                     f'<animate attributeName="stroke-dashoffset" from="16" to="-100" begin="{delay:.2f}s" dur=".72s"/>'
+                     f'</path><animate attributeName="opacity" values="0;.9;0" begin="{delay:.2f}s" dur=".72s"/></g>')
     if dark:
         type_css = 'text { font-family:Card,"Times New Roman",serif; }'
         frame = rect(5, 5, width - 7, height - 7, "#141a32", 15)
@@ -196,12 +196,31 @@ def card(title, body, height, delay, width=WIDTH, *, dark=False, cover=False, mo
   </style>
   {frame}
   <g class="panel-content">{body}</g>
-  {flash}
+{flash}
 </svg>
 '''
 
 
 def hero(portrait):
+    motion = """
+          .write { animation: reveal .78s cubic-bezier(.22,.6,.26,1) .12s backwards; }
+          .intro { animation: reveal .82s ease-out .54s backwards; }
+          .photo { transform-origin:702px 167px; animation: develop .65s ease-out .48s backwards; }
+          .comet { animation: trace 1.35s cubic-bezier(.27,.56,.41,1) .12s both; }
+          .twinkle { transform-box:fill-box; transform-origin:center;
+                     animation: glint 4.8s ease-in-out var(--start) infinite both; }
+          @keyframes reveal { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+          @keyframes develop { from { opacity:0; transform:scale(.88) rotate(-7deg); } }
+          @keyframes trace {
+            0% { opacity:0; transform:translateX(0); }
+            14%,74% { opacity:1; }
+            100% { opacity:0; transform:translateX(765px); }
+          }
+          @keyframes glint {
+            0%,29%,100% { opacity:0; transform:scale(.2) rotate(-35deg); }
+            11% { opacity:1; transform:scale(1.1) rotate(0); }
+            20% { opacity:.65; transform:scale(.7) rotate(22deg); }
+          }"""
     body = '''<defs>
       <linearGradient id="field" x1="0" y1="0" x2="0.65" y2="1">
         <stop stop-color="#081511"/><stop offset="1" stop-color="#245e46"/>
@@ -214,6 +233,7 @@ def hero(portrait):
     <rect x="586" y="25" width="218" height="229" fill="url(#grain)"/>
     <path d="M36 63H804" stroke="#a8e3c7" stroke-opacity=".28"/>
     <circle cx="42" cy="38" r="4" fill="#a8e3c7"/>'''
+    body += '<g class="photo">'
     if portrait.is_file():
         shadow = rect(625, 83, 171, 172, "#081511", 3, 'opacity=".34"')
         body += (f'<g transform="rotate(4 707 167)">{shadow}{rect(618, 76, 171, 172, PAPER, 2)}'
@@ -222,12 +242,37 @@ def hero(portrait):
                  '<path d="M676 67l57-3 2 17-59 4Z" fill="#e6d9b1" opacity=".88"/></g>')
     else:
         body += text(704, 189, "RK", 75, MINT, True, "middle", serif=True)
-    body += text(55, 43, "BACKEND DEVELOPER · WEST BENGAL, INDIA", 13, "#e0f1e8", True)
+    body += '</g>' + text(55, 43, "BACKEND DEVELOPER · WEST BENGAL, INDIA", 13, "#e0f1e8", True)
+    body += '<g class="write">'
     body += '<text x="34" y="143" font-size="72" class="serif" font-weight="700" fill="#f8f7f3">Rudranil <tspan fill="#a8e3c7">Kesh</tspan></text>'
+    body += '</g><g class="intro">'
     body += text(38, 185, "I build web apps, APIs and AI tools", 23, "#e0f1e8")
     body += text(38, 214, "that help people get everyday work done.", 23, "#e0f1e8")
     body += text(38, 252, "Visit portfolio", 16, MINT, True) + arrow(167, 236, MINT)
-    return card("Rudranil Kesh, backend developer", body, 280, .03, cover=True)
+    body += '</g>'
+    if not STATIC:
+        body += '''<defs>
+          <linearGradient id="trail">
+            <stop stop-color="#a8e3c7" stop-opacity="0"/><stop offset="1" stop-color="#edfff6"/>
+          </linearGradient>
+          <radialGradient id="aura">
+            <stop stop-color="#bfffe0" stop-opacity=".75"/><stop offset="1" stop-color="#8dffbd" stop-opacity="0"/>
+          </radialGradient>
+          <path id="spark" d="M0-11Q1-1 9 0Q1 1 0 11Q-1 1-9 0Q-1-1 0-11Z"/>
+        </defs>
+        <g class="motion-only" fill="#e0ffea">
+          <g class="comet">
+            <rect x="-94" y="62" width="130" height="2" fill="url(#trail)"/>
+            <circle cx="36" cy="63" r="22" fill="url(#aura)"/>
+            <use x="36" y="63" xlink:href="#spark"/>
+          </g>'''
+        for x, y, scale, start in ((506, 102, 1.1, .40), (526, 84, .55, .62), (602, 134, .82, .82),
+                                   (770, 48, .72, 1.02), (789, 232, 1.25, 1.27), (808, 213, .52, 1.5)):
+            body += (f'<g transform="translate({x} {y}) scale({scale})">'
+                     f'<g class="twinkle" style="--start:{start}s"><circle r="17" fill="url(#aura)"/>'
+                     '<use xlink:href="#spark"/></g></g>')
+        body += '</g>'
+    return card("Rudranil Kesh, backend developer", body, 280, .03, cover=True, motion_css=motion)
 
 
 def tile(title, detail, symbol, delay):
@@ -238,6 +283,36 @@ def tile(title, detail, symbol, delay):
     return card(title, body, 74, delay, 273)
 
 
+def skills():
+    technologies = (("java", "Java"), ("javascript", "JavaScript"), ("typescript", "TypeScript"),
+                    ("react", "React"), ("nodejs", "Node.js"), ("express", "Express"),
+                    ("mongodb", "MongoDB"), ("postgresql", "PostgreSQL"))
+    motion = """
+          .reel { animation: scroll 33s linear 2.5s infinite; }
+          .skill { animation: entrance .45s ease-out var(--start) backwards; }
+          @keyframes scroll { to { transform:translateX(-800px); } }"""
+    body = '''<defs>
+      <clipPath id="window"><rect x="20" y="5" width="800" height="88"/></clipPath>
+      <linearGradient id="edge">
+        <stop stop-color="#f8f7f3"/><stop offset=".012" stop-color="#f8f7f3" stop-opacity="0"/>
+        <stop offset=".988" stop-color="#f8f7f3" stop-opacity="0"/><stop offset="1" stop-color="#f8f7f3"/>
+      </linearGradient>
+    </defs>
+    <g clip-path="url(#window)"><g class="reel"><g id="tools">'''
+    for index, (icon, label) in enumerate(technologies):
+        x = 70 + index * 100
+        logo = embed(ASSETS / "skills" / f"{icon}.svg")
+        body += (f'<g class="skill" style="--start:{.63 + index * .08:.2f}s">'
+                 f'<image x="{x - 18}" y="16" width="36" height="36" '
+                 f'xlink:href="data:image/svg+xml;base64,{logo}"/>')
+        body += text(x, 76, label, 14, INK, True, "middle") + '</g>'
+    body += '</g>'
+    if not STATIC:
+        body += '<use class="motion-only" xlink:href="#tools" x="800"/>'
+    body += '</g></g>' + rect(20, 7, 800, 80, "url(#edge)")
+    return card("Skills: " + ", ".join(label for _, label in technologies), body, 94, .55, motion_css=motion)
+
+
 def commit_sun(snapshot):
     count = snapshot["count"]
     if type(count) is not int or count < 0:
@@ -246,7 +321,7 @@ def commit_sun(snapshot):
     start = end - 6 * DAY
     heat = min(count / 10, 1)
     glow = .52 + heat * .48
-    delay = 1.04
+    delay = 1.56
     pulse = 6.8 - heat * 3.6
     motion = f"""
           .solar-glow {{ animation: solar-pulse {pulse:.2f}s ease-in-out {delay + .55:.2f}s infinite; }}
@@ -339,6 +414,10 @@ def repo(title, description, tools, preview, delay):
 
 
 def monthly(days):
+    motion = """
+          .month { transform-box:fill-box; transform-origin:center bottom;
+                   animation: rise .55s cubic-bezier(.2,.8,.3,1.2) var(--start) backwards; }
+          @keyframes rise { from { transform:scaleY(.04); } }"""
     months = Counter()
     for day, count, _ in days:
         months[(day.year, day.month)] += count
@@ -368,14 +447,29 @@ def monthly(days):
     for i, ((_, month), count) in enumerate(months.items()):
         x = round(28 + step * (i + .5), 1)
         h = max(2, round(109 * count / maximum))
-        bars += rect(x - 15, baseline - h, 30, h, GREEN if count == maximum else LEVELS[2], 4)
+        bars += rect(x - 15, baseline - h, 30, h, LEVELS[4] if count == maximum else LEVELS[2], 4,
+                     f'class="month" style="--start:{2.16 + .07 * i:.2f}s"')
         labels += text(x, baseline - h - 7, count, 15, INK, True, "middle")
         labels += text(x, 285, calendar.month_abbr[month], 14, MUTED, False, "middle")
     return card("Monthly GitHub contributions, streak, active days and busiest day",
-                body + f'<g class="bars">{bars}</g>' + labels, 308, 1.40)
+                body + bars + labels, 308, 1.96, motion_css=motion)
 
 
 def heatmap(days):
+    motion = """
+          .day { transform-box:fill-box; transform-origin:center;
+                 animation: pop .46s ease-out var(--start) backwards; }
+          .active { animation: pop .46s ease-out var(--start) backwards,
+                     ripple 9s ease-in-out calc(var(--start) + 5s) infinite; }
+          @keyframes pop {
+            0% { opacity:.16; transform:scale(.25); }
+            65% { opacity:1; transform:scale(1.23); }
+            100% { transform:scale(1); }
+          }
+          @keyframes ripple {
+            0%,6%,100% { transform:scale(1); }
+            2.5% { transform:scale(1.20); }
+          }"""
     first = days[0][0]
     start = first - ((first.weekday() + 1) % 7) * DAY
     end = days[-1][0]
@@ -387,7 +481,10 @@ def heatmap(days):
     for day, _, level in days:
         column, row = divmod((day - start).days, 7)
         x = 66 + column * 14
-        body += rect(x, 80 + row * 14, 11, 11, LEVELS[level], 2)
+        classes = "day active" if level else "day"
+        delay = 1.93 + column * .036 + row * .014
+        body += rect(x, 80 + row * 14, 11, 11, LEVELS[level], 2,
+                     f'class="{classes}" style="--start:{delay:.3f}s"')
         if (day.day == 1 or (day == first and day.day <= 7)) and column - last_month_column >= 3 and column <= 51:
             body += text(x, 71, day.strftime("%b"), 14, MUTED)
             last_month_column = column
@@ -395,7 +492,7 @@ def heatmap(days):
     body += text(672, 204, "Less", 14, MUTED) + text(815, 204, "More", 14, MUTED, False, "end")
     for i, color in enumerate(LEVELS):
         body += rect(706 + i * 14, 193, 11, 11, color, 2)
-    return card("GitHub contribution calendar for the last year", body, 226, 1.24)
+    return card("GitHub contribution calendar for the last year", body, 226, 1.78, motion_css=motion)
 
 
 def main():
@@ -426,15 +523,16 @@ def main():
 
     cards = {
         "hero": hero(args.portrait),
-        "portfolio-link": tile("Portfolio", "Work and experience", "RK", .19),
-        "repos": tile("GitHub", "Browse repositories", "<>", .27),
-        "linkedin": tile("LinkedIn", "Connect with me", "in", .35),
+        "portfolio-link": tile("Portfolio", "Work and experience", "RK", .29),
+        "repos": tile("GitHub", "Browse repositories", "<>", .37),
+        "linkedin": tile("LinkedIn", "Connect with me", "in", .45),
+        "skills": skills(),
         "socialsync-ai": repo("SocialSync AI", ("Create captions and visuals, schedule posts,", "and track them through publication."),
-                              "React · Express · MongoDB · Gemini", ASSETS / "socialsync.jpg", .49),
+                              "React · Express · MongoDB · Gemini", ASSETS / "socialsync.jpg", .86),
         "url_shortner": repo("URL Shortener", ("Create short links with custom slugs and see", "how often people click them."),
-                             "React · Node.js · Express · MongoDB", ASSETS / "url-shortener.jpg", .65),
+                             "React · Node.js · Express · MongoDB", ASSETS / "url-shortener.jpg", 1.07),
         "portfolio": repo("Personal Portfolio", ("Explore my selected work, experience,", "résumé and project demos."),
-                          "React · Vite", ASSETS / "portfolio.jpg", .81),
+                          "React · Vite", ASSETS / "portfolio.jpg", 1.28),
         "commit-sun": commit_sun(commits),
         "contributions": heatmap(days),
         "monthly": monthly(days),

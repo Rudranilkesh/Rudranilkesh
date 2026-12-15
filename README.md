@@ -8,6 +8,10 @@
   <a href="https://www.linkedin.com/in/rudranilkesh6"><img src="./cards/linkedin.svg" width="32.5%" alt="Connect with me on LinkedIn"></a>
 </p>
 
+<p align="center">
+  <a href="https://rudranildev.vercel.app/"><img src="./cards/skills.svg" width="100%" alt="Skills include Java, JavaScript, TypeScript, React, Node.js, Express, MongoDB and PostgreSQL. Visit my portfolio."></a>
+</p>
+
 ## Selected work
 
 <p align="center">

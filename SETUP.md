@@ -9,6 +9,8 @@ python render_cards.py
 
 The profile styling follows [Rudranil's portfolio](https://rudranildev.vercel.app/). The project thumbnails and the licensed font sources live in `assets/` and are embedded in the generated SVGs.
 
+The skills strip uses [Devicon v2.16.0](https://github.com/devicons/devicon/tree/v2.16.0/icons) artwork bundled in [assets/skills](assets/skills/) under the [MIT license](assets/skills/LICENSE). Each icon travels with its label. The reduced-motion view shows the full row at rest.
+
 For a screenshot, render still images into a separate folder and open them in your browser. Use an HTML page with `<img>` tags to preview the same rendering mode GitHub uses.
 
 ```powershell
