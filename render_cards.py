@@ -527,6 +527,8 @@ def main():
         "repos": tile("GitHub", "Browse repositories", "<>", .37),
         "linkedin": tile("LinkedIn", "Connect with me", "in", .45),
         "skills": skills(),
+        "agentra": repo("Agentra", ("Build AI agents, follow their web research,", "and download reports with sources."),
+                        "React · Node.js · MongoDB · Vercel AI SDK", ASSETS / "agentra.jpg", .70),
         "socialsync-ai": repo("SocialSync AI", ("Create captions and visuals, schedule posts,", "and track them through publication."),
                               "React · Express · MongoDB · Gemini", ASSETS / "socialsync.jpg", .86),
         "url_shortner": repo("URL Shortener", ("Create short links with custom slugs and see", "how often people click them."),

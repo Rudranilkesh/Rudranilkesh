@@ -15,6 +15,9 @@
 ## Selected work
 
 <p align="center">
+  <a href="https://github.com/Rudranilkesh/multiagent-task"><img src="./cards/agentra.svg" width="100%" alt="Agentra. Build AI agents, follow their web research, and download reports with sources. View source."></a>
+</p>
+<p align="center">
   <a href="https://github.com/Rudranilkesh/Ai-Powered-Social-Media-Manager"><img src="./cards/socialsync-ai.svg" width="100%" alt="SocialSync AI. Create captions and visuals, schedule posts, and track them through publication. View source."></a>
 </p>
 <p align="center">
@@ -24,7 +27,7 @@
   <a href="https://rudranildev.vercel.app/"><img src="./cards/portfolio.svg" width="100%" alt="Personal portfolio. Browse selected work, experience, résumé and project demos."></a>
 </p>
 
-Try the live demos · [SocialSync AI](https://ai-powered-social-media-manager.vercel.app/) · [URL Shortener](https://url-shortner-46zy.onrender.com/)
+Try the live demos · [Agentra](https://agentra-rosy.vercel.app/) · [SocialSync AI](https://ai-powered-social-media-manager.vercel.app/) · [URL Shortener](https://url-shortner-46zy.onrender.com/)
 
 ## Activity
 
